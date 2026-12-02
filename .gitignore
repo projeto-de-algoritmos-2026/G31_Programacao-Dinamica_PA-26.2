@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv*/
+venv/
+env/
+.pytest_cache/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+
+# Os microdados da POF e a tabela TACO não são versionados.
+# Instruções de download no README.
+data/raw/

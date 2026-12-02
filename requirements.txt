@@ -1,0 +1,8 @@
+# Leitura da tabela TACO, que vem em .xlsx.
+openpyxl==3.1.5
+
+# Leitura dos tradutores de código da POF, que vêm em .xls antigo.
+xlrd==2.0.2
+
+# Os algoritmos não usam biblioteca nenhuma: a mochila, o guloso e o
+# alinhamento de sequências são implementados no projeto.
