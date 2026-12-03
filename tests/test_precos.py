@@ -3,15 +3,18 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from src.precos import (ARQUIVO_CADERNETA, CAMPOS, VALOR_SENTINELA, Preco,
-                        _campo, _linha_util, _numero, calcular, deflacionar,
-                        achar_tradutor)
+from src.precos import (ARQUIVO_CADERNETA, CAMPOS, FATOR_IPCA, VALOR_SENTINELA,
+                        Preco, _campo, _linha_util, _numero, achar_tradutor,
+                        calcular, deflacionar)
 
 TAMANHO_DA_LINHA = 138
 
 
-def montar_linha(codigo="63001", forma=1, valor=10.0, peso=300.0, quantidade=5.0):
+def montar_linha(codigo="63001", forma=1, valor=10.0, peso=300.0, quantidade=5.0,
+                 deflacionado=None):
     linha = [" "] * TAMANHO_DA_LINHA
+    if deflacionado is None:
+        deflacionado = valor
 
     def por(nome, texto):
         inicio, tamanho = CAMPOS[nome]
@@ -21,6 +24,7 @@ def montar_linha(codigo="63001", forma=1, valor=10.0, peso=300.0, quantidade=5.0
     por("produto", f"{codigo}01")
     por("forma", str(forma))
     por("valor", f"{valor:.2f}")
+    por("valor_deflacionado", f"{deflacionado:.2f}")
     por("peso", f"{peso:.8f}")
     por("quantidade", f"{quantidade:.3f}")
     return "".join(linha)
@@ -81,6 +85,27 @@ class TestLinhaUtil(unittest.TestCase):
         self.assertIsNone(_linha_util(montar_linha(peso=0.0)))
 
 
+class TestValorDeflacionado(unittest.TestCase):
+
+    def test_por_padrao_usa_o_campo_deflacionado(self):
+        linha = montar_linha(valor=10.0, deflacionado=12.0, quantidade=5.0)
+        _, valor, _, _ = _linha_util(linha)
+        self.assertAlmostEqual(valor, 12.0)
+
+    def test_pedindo_nominal_usa_o_v8000(self):
+        linha = montar_linha(valor=10.0, deflacionado=12.0, quantidade=5.0)
+        _, valor, _, _ = _linha_util(linha, deflacionado=False)
+        self.assertAlmostEqual(valor, 10.0)
+
+    def test_sem_deflator_a_linha_sai(self):
+        linha = montar_linha(valor=10.0, deflacionado=0.0)
+        self.assertIsNone(_linha_util(linha))
+        self.assertIsNotNone(_linha_util(linha, deflacionado=False))
+
+    def test_a_sentinela_no_campo_deflacionado_tambem_e_descartada(self):
+        self.assertIsNone(_linha_util(montar_linha(deflacionado=9_999_999.99)))
+
+
 class TestCalcular(unittest.TestCase):
 
     def _rodar(self, linhas, nomes, minimo=1):
@@ -127,6 +152,13 @@ class TestCalcular(unittest.TestCase):
 
 
 class TestDeflacionar(unittest.TestCase):
+
+    def test_o_fator_do_ipca_e_plausivel(self):
+        self.assertTrue(1.2 < FATOR_IPCA < 2.5)
+
+    def test_sem_fator_usa_o_do_ipca(self):
+        novo = deflacionar([Preco("Arroz polido", 2.0, 100)])[0]
+        self.assertAlmostEqual(novo.reais_por_kg, 2.0 * FATOR_IPCA)
 
     def test_multiplica_o_preco(self):
         precos = [Preco("Arroz polido", 2.0, 100)]

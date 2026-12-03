@@ -11,6 +11,7 @@ CAMPOS = {
     "produto": (25, 7),
     "forma": (32, 2),
     "valor": (34, 10),
+    "valor_deflacionado": (56, 10),
     "peso": (83, 14),
     "quantidade": (125, 9),
 }
@@ -19,6 +20,10 @@ FORMAS_MONETARIAS = frozenset(range(1, 7))
 VALOR_SENTINELA = 9_999_999.0
 TAMANHO_DO_CODIGO = 5
 MINIMO_DE_REGISTROS = 50
+
+REFERENCIA_DA_POF = "janeiro de 2018"
+REFERENCIA_ATUAL = "outubro de 2026"
+FATOR_IPCA = 1.5630
 
 COLUNA_CODIGO = "Codigo"
 COLUNA_PRODUTO = "Descricao_3"
@@ -88,13 +93,19 @@ def ler_tradutor(caminho: Path | None = None) -> dict[str, str]:
     return tabela
 
 
-def _linha_util(linha: str) -> tuple[str, float, float, float] | None:
+def _linha_util(linha: str, deflacionado: bool = True) -> tuple[str, float, float, float] | None:
     forma = _numero(_campo(linha, *CAMPOS["forma"]))
     if forma is None or int(forma) not in FORMAS_MONETARIAS:
         return None
-    valor = _numero(_campo(linha, *CAMPOS["valor"]))
-    if valor is None or valor <= 0 or valor >= VALOR_SENTINELA:
+    nominal = _numero(_campo(linha, *CAMPOS["valor"]))
+    if nominal is None or nominal <= 0 or nominal >= VALOR_SENTINELA:
         return None
+    if deflacionado:
+        valor = _numero(_campo(linha, *CAMPOS["valor_deflacionado"]))
+        if valor is None or valor <= 0 or valor >= VALOR_SENTINELA:
+            return None
+    else:
+        valor = nominal
     quantidade = _numero(_campo(linha, *CAMPOS["quantidade"]))
     if quantidade is None or quantidade <= 0:
         return None
@@ -111,6 +122,7 @@ def calcular(
     caminho_caderneta: Path = ARQUIVO_CADERNETA,
     caminho_tradutor: Path | None = None,
     minimo_de_registros: int = MINIMO_DE_REGISTROS,
+    deflacionado: bool = True,
 ) -> list[Preco]:
     caminho_caderneta = Path(caminho_caderneta)
     if not caminho_caderneta.exists():
@@ -123,7 +135,7 @@ def calcular(
 
     with open(caminho_caderneta, encoding="latin-1") as arquivo:
         for linha in arquivo:
-            util = _linha_util(linha)
+            util = _linha_util(linha, deflacionado)
             if util is None:
                 continue
             codigo, valor, quantidade, peso = util
@@ -142,8 +154,19 @@ def calcular(
     return sorted(precos, key=lambda p: p.produto)
 
 
-def deflacionar(precos: list[Preco], fator: float) -> list[Preco]:
+def deflacionar(precos: list[Preco], fator: float = FATOR_IPCA) -> list[Preco]:
     return [preco.deflacionado(fator) for preco in precos]
+
+
+def em_reais_de_hoje(
+    caminho_caderneta: Path = ARQUIVO_CADERNETA,
+    caminho_tradutor: Path | None = None,
+    minimo_de_registros: int = MINIMO_DE_REGISTROS,
+    fator: float = FATOR_IPCA,
+) -> list[Preco]:
+    return deflacionar(
+        calcular(caminho_caderneta, caminho_tradutor, minimo_de_registros), fator
+    )
 
 
 def _decimal(valor: float, casas: int = 2) -> str:
@@ -157,7 +180,9 @@ def _main() -> int:
         print(f"não encontrei {erro} — veja o README")
         return 1
 
-    print(f"{len(precos)} produtos com preço estimado\n")
+    print(f"{len(precos)} produtos com preço estimado")
+    print(f"valores em reais de {REFERENCIA_DA_POF}; "
+          f"x{FATOR_IPCA} leva a {REFERENCIA_ATUAL}\n")
     ordenados = sorted(precos, key=lambda p: p.reais_por_kg)
     print("mais baratos:")
     for preco in ordenados[:8]:
