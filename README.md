@@ -63,6 +63,18 @@ quantidade em quilos e valor em reais. O preço por quilo sai de **valor dividid
 por quantidade**, ponderado pelo peso amostral — é uma escolha metodológica
 nossa, e não um dado publicado pelo IBGE.
 
+Usamos o campo `V8000_DEFLA`, e não o `V8000`. O dicionário do IBGE é explícito:
+o valor deflacionado "deve ser utilizado no cálculo das estimativas pontuais".
+A coleta durou doze meses, e sem deflacionar a média mistura preços de épocas
+diferentes. Para os básicos a diferença é menor que 1%, mas para hortaliças
+sazonais ela é grande: o **tomate muda 22,6%** entre os dois campos.
+
+Os preços da POF estão em reais de **janeiro de 2018**. Para comparar com o
+orçamento de 2026 aplicamos o IPCA acumulado do período, **×1,5630** (56,3% de
+inflação de janeiro de 2018 a outubro de 2026), composto a partir das variações
+anuais publicadas pelo IBGE. O fator está em `src/precos.py` como constante, com
+a data de referência ao lado.
+
 Baixar de [ftp.ibge.gov.br](https://ftp.ibge.gov.br/Orcamentos_Familiares/Pesquisa_de_Orcamentos_Familiares_2017_2018/Microdados/)
 os arquivos `Dados_20230713.zip` e `Tradutores_20230713.zip`, e deixar em
 `data/raw/`:
@@ -98,11 +110,50 @@ o arredondamento das parcelas pode passar de 100. São todos alimentos proteicos
 com carboidrato essencialmente zero. Importa porque um nutriente negativo num
 somatório de mochila vira valor de graça.
 
+## O que saiu
+
+Com 43 pares de alimentos conferidos à mão entre as duas bases, porção de 100 g
+e preços corrigidos para 2026:
+
+**AEE em contraturno — R$ 0,78 por aluno por dia**
+
+| regra | energia | a cesta |
+| --- | --- | --- |
+| só o orçamento | **884 kcal** | óleo de soja |
+| teto de 600 mg de sódio | 884 kcal | óleo de soja |
+| mínimo de 56 g de hortifrúti | **478 kcal** | açúcar cristal, banana |
+
+**Ensino médio em tempo integral — R$ 2,93 por aluno por dia**
+
+| regra | energia | a cesta |
+| --- | --- | --- |
+| só o orçamento | **2.821 kcal** | arroz, açúcar cristal, açúcar refinado, banana, farinha de trigo, fubá, óleo |
+| teto de 1.400 mg de sódio | 2.821 kcal | a mesma |
+| mínimo de 104 g de hortifrúti | **2.532 kcal** | troca o fubá pela batata |
+
+Três leituras saem daí.
+
+**Maximizar energia sozinha dá óleo puro.** Com 78 centavos, a resposta ótima
+para "quanta caloria cabe no prato" é uma porção de óleo de soja. O algoritmo
+está certo; a pergunta é que estava mal feita. É o que justifica as restrições
+existirem.
+
+**O teto de sódio não morde.** Em nenhum dos dois orçamentos ele muda a cesta,
+porque os alimentos crus e baratos quase não têm sódio — a cesta ótima soma
+14 mg contra um teto de 600. A regra do sódio existe para conter o ultra
+processado, e o ultraprocessado já perde na conta de caloria por centavo.
+
+**A regra do hortifrúti tem preço, e dá para medi-lo.** Exigir os 56 g custa
+**46% da energia** no orçamento do AEE e **10%** no do tempo integral. O
+orçamento menor paga muito mais caro pela mesma regra.
+
 ## Estrutura
 
 ```
 src/taco.py          leitura da tabela nutricional
 src/precos.py        caderneta da POF e o preço por quilo
+src/mochila.py       a programação dinâmica, com e sem restrições
+src/cesta.py         junta as duas bases e aplica as regras do PNAE
 src/alinhamento.py   distância de edição e o casamento dos nomes
 tests/               um arquivo de teste por módulo
 ```
@@ -124,6 +175,8 @@ Os módulos rodam sozinhos pela linha de comando:
 ```bash
 python -m src.taco           # os 597 alimentos, por grupo
 python -m src.precos         # os produtos com preço estimado
+python -m src.mochila        # o contraexemplo em que o guloso perde
+python -m src.cesta          # a cesta ótima sob as regras do PNAE
 python -m src.alinhamento    # exemplos de alinhamento entre as duas bases
 ```
 
