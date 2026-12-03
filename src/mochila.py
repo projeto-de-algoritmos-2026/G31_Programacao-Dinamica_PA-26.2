@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 PASSO_DE_SODIO_MG = 10
+PASSO_DE_HORTIFRUTI_G = 1
 
 
 @dataclass(frozen=True)
@@ -106,6 +107,67 @@ def mochila_com_sodio(
             sal -= int(-(-itens[indice].sodio_mg // passo_mg))
     escolhidos.reverse()
     return melhor[orcamento_centavos * faixas + faixas - 1], escolhidos
+
+
+def mochila_com_hortifruti(
+    itens: list[Item],
+    orcamento_centavos: int,
+    gramas_minimas: float,
+    passo_g: int = PASSO_DE_HORTIFRUTI_G,
+) -> tuple[float, list[int]]:
+    _validar(itens, orcamento_centavos)
+    if gramas_minimas < 0:
+        raise ValueError("o mínimo de hortifrúti não pode ser negativo")
+    if passo_g <= 0:
+        raise ValueError("o passo de hortifrúti tem de ser positivo")
+    if gramas_minimas == 0:
+        return mochila(itens, orcamento_centavos)
+
+    alvo = int(-(-gramas_minimas // passo_g))
+    faixas = alvo + 1
+    largura = orcamento_centavos + 1
+    celulas = largura * faixas
+    impossivel = float("-inf")
+    melhor = [impossivel] * celulas
+    for teto in range(largura):
+        melhor[teto * faixas] = 0.0
+    origens = [[0] * celulas for _ in itens]
+
+    for indice, item in enumerate(itens):
+        custo_do_item = item.centavos
+        if custo_do_item > orcamento_centavos:
+            continue
+        ganho = int(item.gramas // passo_g) if item.hortifruti else 0
+        veio_de = origens[indice]
+        for teto in range(orcamento_centavos, custo_do_item - 1, -1):
+            base_atual = teto * faixas
+            base_anterior = (teto - custo_do_item) * faixas
+            for verdes in range(faixas):
+                anterior = melhor[base_anterior + verdes]
+                if anterior == impossivel:
+                    continue
+                destino = min(alvo, verdes + ganho)
+                candidato = anterior + item.kcal
+                if candidato > melhor[base_atual + destino]:
+                    melhor[base_atual + destino] = candidato
+                    veio_de[base_atual + destino] = verdes + 1
+
+    sobra = max(range(largura), key=lambda teto: melhor[teto * faixas + alvo])
+    alvo_final = sobra * faixas + alvo
+    if melhor[alvo_final] == impossivel:
+        return float("-inf"), []
+
+    escolhidos = []
+    verdes = alvo
+    for indice in range(len(itens) - 1, -1, -1):
+        marca = origens[indice][sobra * faixas + verdes]
+        if not marca:
+            continue
+        escolhidos.append(indice)
+        sobra -= itens[indice].centavos
+        verdes = marca - 1
+    escolhidos.reverse()
+    return melhor[alvo_final], escolhidos
 
 
 def custo(itens: list[Item], escolhidos: list[int]) -> int:

@@ -4,7 +4,7 @@ import unittest
 
 from src.mochila import (CESTA_REAL, CONTRAEXEMPLO, ORCAMENTO_DO_CONTRAEXEMPLO,
                          Item, custo, guloso_por_densidade, mochila,
-                         mochila_com_sodio, resumo)
+                         mochila_com_hortifruti, mochila_com_sodio, resumo)
 
 
 def na_marra(itens, orcamento):
@@ -215,6 +215,90 @@ class TestComSodio(unittest.TestCase):
         fino, _ = mochila_com_sodio(itens, 60, 120, passo_mg=1)
         grosso, _ = mochila_com_sodio(itens, 60, 120, passo_mg=10)
         self.assertLessEqual(grosso, fino + 1e-9)
+
+
+def na_marra_com_hortifruti(itens, orcamento, gramas_minimas):
+    melhor_valor, melhor_conjunto = float("-inf"), []
+    for quantidade in range(len(itens) + 1):
+        for conjunto in itertools.combinations(range(len(itens)), quantidade):
+            if sum(itens[i].centavos for i in conjunto) > orcamento:
+                continue
+            verdes = sum(itens[i].gramas for i in conjunto if itens[i].hortifruti)
+            if verdes < gramas_minimas:
+                continue
+            valor = sum(itens[i].kcal for i in conjunto)
+            if valor > melhor_valor:
+                melhor_valor, melhor_conjunto = valor, list(conjunto)
+    return melhor_valor, melhor_conjunto
+
+
+class TestComHortifruti(unittest.TestCase):
+
+    def test_minimo_zero_e_a_mochila_comum(self):
+        itens = sorteio(12, 4)
+        self.assertAlmostEqual(mochila_com_hortifruti(itens, 60, 0)[0],
+                               mochila(itens, 60)[0], places=6)
+
+    def test_bate_com_a_enumeracao(self):
+        for semente in range(30):
+            itens = sorteio(9, semente + 200)
+            for minimo in (20.0, 56.0, 120.0):
+                with self.subTest(semente=semente, minimo=minimo):
+                    valor, _ = mochila_com_hortifruti(itens, 60, minimo)
+                    esperado, _ = na_marra_com_hortifruti(itens, 60, minimo)
+                    if esperado == float("-inf"):
+                        self.assertEqual(valor, float("-inf"))
+                    else:
+                        self.assertAlmostEqual(valor, esperado, places=6)
+
+    def test_o_conjunto_cumpre_o_minimo_e_cabe_no_orcamento(self):
+        for semente in range(20):
+            itens = sorteio(12, semente)
+            valor, escolhidos = mochila_com_hortifruti(itens, 70, 56.0)
+            if valor == float("-inf"):
+                continue
+            with self.subTest(semente=semente):
+                self.assertLessEqual(custo(itens, escolhidos), 70)
+                verdes = sum(itens[i].gramas for i in escolhidos if itens[i].hortifruti)
+                self.assertGreaterEqual(verdes, 56.0)
+                self.assertAlmostEqual(sum(itens[i].kcal for i in escolhidos), valor, places=6)
+
+    def test_sem_hortifruti_disponivel_nao_ha_solucao(self):
+        itens = [Item("arroz", 10, 358.0, 100.0, hortifruti=False)]
+        valor, escolhidos = mochila_com_hortifruti(itens, 100, 56.0)
+        self.assertEqual(valor, float("-inf"))
+        self.assertEqual(escolhidos, [])
+
+    def test_a_exigencia_so_pode_reduzir_o_valor(self):
+        for semente in range(15):
+            itens = sorteio(12, semente)
+            exigido, _ = mochila_com_hortifruti(itens, 70, 40.0)
+            livre, _ = mochila(itens, 70)
+            with self.subTest(semente=semente):
+                self.assertLessEqual(exigido, livre + 1e-9)
+
+    def test_nenhum_item_repetido(self):
+        for semente in range(10):
+            itens = sorteio(12, semente)
+            _, escolhidos = mochila_com_hortifruti(itens, 70, 40.0)
+            with self.subTest(semente=semente):
+                self.assertEqual(len(escolhidos), len(set(escolhidos)))
+
+    def test_o_passo_grosso_e_conservador_nunca_otimista(self):
+        for semente in range(15):
+            itens = sorteio(10, semente + 300)
+            fino, _ = mochila_com_hortifruti(itens, 70, 56.0, passo_g=1)
+            grosso, _ = mochila_com_hortifruti(itens, 70, 56.0, passo_g=8)
+            with self.subTest(semente=semente):
+                self.assertLessEqual(grosso, fino + 1e-9)
+
+    def test_minimo_negativo_e_erro(self):
+        with self.assertRaises(ValueError):
+            mochila_com_hortifruti(CESTA_REAL, 100, -1.0)
+
+    def test_passo_invalido_e_erro(self):
+        with self.assertRaises(ValueError):
+            mochila_com_hortifruti(CESTA_REAL, 100, 56.0, passo_g=0)
 
 
 class TestResumo(unittest.TestCase):
