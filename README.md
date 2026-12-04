@@ -143,9 +143,44 @@ porque os alimentos crus e baratos quase não têm sódio — a cesta ótima som
 14 mg contra um teto de 600. A regra do sódio existe para conter o ultra
 processado, e o ultraprocessado já perde na conta de caloria por centavo.
 
-**A regra do hortifrúti tem preço, e dá para medi-lo.** Exigir os 56 g custa
-**46% da energia** no orçamento do AEE e **10%** no do tempo integral. O
-orçamento menor paga muito mais caro pela mesma regra.
+**A regra do hortifrúti tem preço, e o preço depende de como se modela a
+porção.** Exigir os 56 g custa 46% da energia no orçamento do AEE com porções de
+100 g. Mas esse número não é do mundo, é do modelo — ver a seção seguinte.
+
+### A porção de 100 g muda a conclusão?
+
+Tratar toda porção como 100 g é uma escolha nossa, e a pergunta óbvia é se o
+resultado depende dela. Medimos, no orçamento do AEE:
+
+| porção | energia máxima | com hortifrúti | custo da regra | energia de gordura e açúcar | itens na cesta |
+| --- | --- | --- | --- | --- | --- |
+| 25 g | 773 kcal | 636 kcal | 18% | 54% | 7 |
+| 50 g | 847 kcal | 641 kcal | 24% | 98% | 4 |
+| **100 g** | **884 kcal** | **478 kcal** | **46%** | **100%** | **1** |
+| 150 g | 580 kcal | 137 kcal | 76% | 100% | 1 |
+| 200 g | 774 kcal | 74 kcal | 90% | 100% | 1 |
+
+**O achado principal resiste.** Em todas as porções testadas a cesta ótima é
+dominada por gordura e açúcar — de 54% a 100% da energia. Maximizar caloria
+escolhe caloria barata, e isso não é artefato de modelagem.
+
+**O custo da regra do hortifrúti não resiste.** Ele vai de 18% a 90% conforme a
+porção, então o "46%" é uma propriedade do modelo e não dos dados. O que se pode
+afirmar é o sinal: a regra sempre custa energia, e custa mais quanto maior a
+porção, porque num orçamento de 78 centavos uma porção grande é uma compra do
+tipo tudo ou nada.
+
+A energia máxima também não cresce com a porção — 884 kcal com 100 g contra
+580 kcal com 150 g. É o efeito da integralidade: porção grande desperdiça
+orçamento que não dá para completar com mais nada.
+
+**Por que não usamos porções realistas.** A POF publica uma Tabela de Medidas
+Caseiras, e 33 dos nossos 43 produtos aparecem nela — "arroz, colher de servir,
+45 g". Só que essas medidas são do alimento **preparado**, e o nosso preço é do
+alimento **comprado**: um quilo de arroz cru vira cerca de dois quilos e meio de
+arroz cozido. Ligar os dois exige um fator de rendimento de cocção por alimento,
+que não temos e não quisemos estimar no olho. Fica registrado como o próximo
+passo, e não como algo que foi feito.
 
 ## Estrutura
 

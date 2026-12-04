@@ -1,8 +1,9 @@
 import unittest
 
-from src.cesta import (AEE_CONTRATURNO, MEDIO_INTEGRAL, PARES_CONFERIDOS,
-                       PORCAO_PADRAO_G, RegrasPNAE, acerto_do_casamento,
-                       centavos_da_porcao, montar, resolver)
+from src.cesta import (AEE_CONTRATURNO, GRUPOS_DE_ENERGIA_VAZIA, MEDIO_INTEGRAL,
+                       PARES_CONFERIDOS, PORCAO_PADRAO_G, PORCOES_TESTADAS,
+                       RegrasPNAE, acerto_do_casamento, centavos_da_porcao,
+                       fracao_de_energia_vazia, montar, resolver, sensibilidade)
 from src.mochila import Item
 from src.precos import ARQUIVO_CADERNETA, FATOR_IPCA, Preco
 from src.taco import ARQUIVO, Alimento
@@ -115,6 +116,36 @@ class TestAcertoDoCasamento(unittest.TestCase):
         self.assertEqual(conta["comparados"], 0)
 
 
+class TestEnergiaVazia(unittest.TestCase):
+
+    def setUp(self):
+        self.itens = [Item("óleo", 10, 884.0, 100.0),
+                      Item("arroz", 10, 358.0, 100.0),
+                      Item("açúcar", 10, 387.0, 100.0)]
+        self.grupos = {"óleo": "Gorduras e óleos",
+                       "arroz": "Cereais e derivados",
+                       "açúcar": "Produtos açucarados"}
+
+    def test_so_oleo_e_tudo_energia_vazia(self):
+        self.assertAlmostEqual(fracao_de_energia_vazia(self.itens, [0], self.grupos), 1.0)
+
+    def test_so_arroz_nao_tem_energia_vazia(self):
+        self.assertAlmostEqual(fracao_de_energia_vazia(self.itens, [1], self.grupos), 0.0)
+
+    def test_mistura_da_a_fracao(self):
+        fracao = fracao_de_energia_vazia(self.itens, [0, 1], self.grupos)
+        self.assertAlmostEqual(fracao, 884.0 / (884.0 + 358.0))
+
+    def test_cesta_vazia_nao_divide_por_zero(self):
+        self.assertEqual(fracao_de_energia_vazia(self.itens, [], self.grupos), 0.0)
+
+    def test_grupo_desconhecido_nao_conta_como_vazio(self):
+        self.assertAlmostEqual(fracao_de_energia_vazia(self.itens, [0, 1], {}), 0.0)
+
+    def test_os_grupos_vazios_sao_gordura_e_acucar(self):
+        self.assertEqual(len(GRUPOS_DE_ENERGIA_VAZIA), 2)
+
+
 class TestRegrasPNAE(unittest.TestCase):
 
     def test_o_aee_tem_o_menor_orcamento(self):
@@ -212,6 +243,35 @@ class TestComDadosReais(unittest.TestCase):
 
     def test_o_fator_do_ipca_esta_aplicado(self):
         self.assertGreater(FATOR_IPCA, 1.0)
+
+    def test_a_sensibilidade_devolve_uma_linha_por_porcao(self):
+        linhas = sensibilidade(self.alimentos, self.precos, AEE_CONTRATURNO)
+        self.assertEqual(len(linhas), len(PORCOES_TESTADAS))
+        self.assertEqual([l["gramas"] for l in linhas], list(PORCOES_TESTADAS))
+
+    def test_a_cesta_livre_e_sempre_dominada_por_gordura_e_acucar(self):
+        for linha in sensibilidade(self.alimentos, self.precos, AEE_CONTRATURNO):
+            with self.subTest(gramas=linha["gramas"]):
+                self.assertGreater(linha["energia_vazia"], 0.5)
+
+    def test_a_regra_do_hortifruti_sempre_custa_energia(self):
+        for linha in sensibilidade(self.alimentos, self.precos, AEE_CONTRATURNO):
+            if linha["custo_da_regra"] is None:
+                continue
+            with self.subTest(gramas=linha["gramas"]):
+                self.assertGreater(linha["custo_da_regra"], 0.0)
+                self.assertLess(linha["custo_da_regra"], 1.0)
+
+    def test_o_custo_da_regra_depende_muito_da_porcao(self):
+        custos = [l["custo_da_regra"] for l in
+                  sensibilidade(self.alimentos, self.precos, AEE_CONTRATURNO)
+                  if l["custo_da_regra"] is not None]
+        self.assertGreater(max(custos) - min(custos), 0.3)
+
+    def test_porcao_menor_cabe_mais_itens_na_cesta(self):
+        linhas = {l["gramas"]: l for l in
+                  sensibilidade(self.alimentos, self.precos, AEE_CONTRATURNO)}
+        self.assertGreater(linhas[25.0]["itens_na_cesta"], linhas[200.0]["itens_na_cesta"])
 
 
 if __name__ == "__main__":
