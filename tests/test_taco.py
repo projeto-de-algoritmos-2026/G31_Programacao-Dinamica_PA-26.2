@@ -8,7 +8,7 @@ from src.taco import (ARQUIVO, COLUNAS, GRUPOS_HORTIFRUTI, MARCA_NO_NOME, PASTA,
 
 def _tem_openpyxl() -> bool:
     try:
-        import openpyxl  # noqa: F401
+        import openpyxl
     except ImportError:
         return False
     return True

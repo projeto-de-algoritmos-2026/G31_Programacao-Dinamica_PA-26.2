@@ -182,6 +182,143 @@ arroz cozido. Ligar os dois exige um fator de rendimento de cocção por aliment
 que não temos e não quisemos estimar no olho. Fica registrado como o próximo
 passo, e não como algo que foi feito.
 
+## O guloso: a régua que a programação dinâmica tem de bater
+ 
+Se a mochila fosse **fracionária** — comida comprada em qualquer quantidade, 180 g de
+arroz, 43 g de feijão —, bastaria ordenar os alimentos por energia por centavo e
+encher: é o guloso, O(n log n), e é provadamente ótimo. O trabalho morreria aí. O que
+salva o problema é que uma refeição é feita de **porções**: ou o alimento entra no
+cardápio numa porção padronizada, ou não entra. Com a decisão binária, o guloso perde a
+garantia, e `src/guloso.py` existe para medir o quanto.
+ 
+Tem a mesma assinatura da mochila, `(itens, orcamento_centavos) -> (valor, escolhidos)`,
+e é isso que permite trocar um pelo outro no teste.
+ 
+| função | o que faz |
+| --- | --- |
+| `guloso` | por energia por centavo, pulando o que não cabe mais. O que é de graça entra sempre |
+| `guloso_corrigido` | o guloso ou o melhor alimento isolado que cabe — o que der mais |
+| `mochila_fracionaria` | o caso em que o guloso é ótimo; seu valor é um **teto** para a DP |
+| `comparar` | os quatro valores lado a lado e os gaps, para um orçamento |
+ 
+**O caso de livro-texto** (Cormen, cap. 16): três itens de valor 60, 100 e 120 e peso
+10, 20 e 30, capacidade 50. Fracionário: 240. Programação dinâmica: 220. Guloso por
+densidade: 160. Está em `tests/test_guloso.py`.
+ 
+**Sem a correção, o guloso não tem garantia.** Um alimento de 1 centavo e 2 kcal contra
+um de *W* centavos e *W* kcal, com orçamento *W*: o guloso pega o barato e o outro deixa
+de caber. O gap é 1 − 2/*W* — 98% com *W* = 100, 99,8% com *W* = 1000. Com a correção
+(comparar com o melhor alimento isolado) o resultado é sempre **pelo menos metade do
+ótimo** (Kleinberg & Tardos, cap. 11). Conferimos em 397 instâncias sorteadas: o guloso
+simples errou em 129, com pior razão de 22,7%; o corrigido nunca ficou abaixo de 73,3%.
+ 
+**Nos dados reais.** Na cesta real de 8 alimentos (preço da POF, energia da TACO), com
+orçamentos de 1 a 400 centavos por aluno por dia:
+ 
+| | |
+| --- | --- |
+| orçamentos em que o guloso perde da DP | **21 de 400** (5,2%) |
+| pior gap | **1,8%**, em 177 centavos |
+| gap médio, onde perde | 0,5% |
+| custo da integralidade, orçamento do AEE (78 centavos) | 18,5% abaixo do teto fracionário |
+ 
+O resultado é honesto: **na cesta real o guloso quase sempre empata com a DP**, e perde
+pouco quando perde. O que a DP compra não é uma cesta muito melhor; é a *garantia* de
+que nenhuma cesta melhor existe. E com poucos alimentos a cesta inteira cabe num
+orçamento folgado (293 centavos, médio integral), então o gap é zero por falta de
+escolha, não por mérito do guloso.
+ 
+> **A preencher:** o mesmo quadro com os 43 pares da TACO e da POF
+> (`python -m src.validacao`, com os arquivos em `data/raw/`), e a tabela do gap por
+> porção (25 a 200 g), que o script gera sozinho.
+ 
+## O alinhamento: casar os nomes das duas bases (extensão, item 4.5)
+ 
+A POF diz "Arroz polido"; a TACO, "Arroz, tipo 1, cru". Cruzar as duas exige medir o
+quanto dois nomes se parecem, e a medida é a **distância de edição**: o menor número de
+inserções, remoções e trocas de letra que transforma um nome no outro (`src/alinhamento.py`).
+É programação dinâmica, como a mochila: `tabela[i][j]` é a distância entre os `i`
+primeiros caracteres de um nome e os `j` primeiros do outro, e cada célula depende de
+três vizinhas — apagar, inserir ou casar/trocar. O(m·n) de tempo.
+ 
+Três níveis, do mais simples ao que de fato casa as bases:
+ 
+1. **Letra a letra** (`distancia_de_edicao`, `alinhar`). `alinhar` guarda a tabela inteira
+   e refaz o caminho para mostrar as letras casando — é o que a interface desenha.
+2. **Semiglobal** (`distancia_semiglobal`, algoritmo de Sellers). A primeira linha da
+   tabela é zero e o resultado é o menor valor da última: o padrão casa com o melhor
+   *pedaço* do texto, e o que sobra nas pontas não custa. É o que impede os
+   qualificadores da TACO ("cru", "sem pele") de contarem como erro.
+3. **Palavra a palavra** (`similaridade_de_nomes`). Cada palavra do produto procura a mais
+   parecida do alimento; só conta se passar de 0,7. Isso resolve a ordem trocada ("Peito
+   de frango" × "Frango, peito, sem pele, cru") e a palavra dentro de outra
+   ("chocolate" em "achocolatado").
+ 
+Dois pesos pequenos, que somam 1 com o resto da nota: o alimento **cru** ganha (a POF
+registra o que se *compra*; "arroz, tipo 1, cru" e "arroz, tipo 1, cozido" empatariam), e
+ganha quem abre com a mesma palavra (a TACO sempre abre com o alimento).
+ 
+**O que mede.** Contra os 43 pares conferidos à mão, o corte de 0,5 dá:
+ 
+| lista de candidatos | certos | errados | sem casar |
+| --- | --- | --- | --- |
+| os 43 nomes do gabarito (lista fechada, mais fácil) | 40 | 0 | 3 |
+ 
+> **A preencher:** o mesmo quadro contra a TACO inteira (597 alimentos), com
+> `python -m src.alinhamento` e os arquivos em `data/raw/`. Com mais candidatos há mais
+> onde errar, e esse é o número que vale.
+ 
+**Os limites, ditos com todas as letras.** O que sobra de erro não é de letra. "Arroz
+polido" e "Arroz, tipo 1" são o mesmo arroz, mas não têm letra em comum (nota 0,44, abaixo
+do corte). "Alface" empata entre as variedades da TACO, porque a POF não diz qual foi
+comprada — `empatados` expõe esses casos. "Banana-d'água" é "nanica" na TACO. Distância de
+edição resolve grafia, ordem e qualificador; **sinônimo ela não resolve**. Produtos sem
+candidato à altura ficam de fora, em vez de ganhar um casamento errado.
+ 
+O corte de 0,5 e os dois pesos foram escolhidos olhando os mesmos 43 pares em que depois se
+mede o acerto, então o número é otimista. O corte controla a troca entre errar (corte
+baixo) e deixar de casar (corte alto), e `python -m src.validacao` mostra a tabela inteira.
+ 
+## Validação
+ 
+```bash
+python -m src.validacao                      # usa TACO e POF se estiverem em data/raw/
+python -m src.validacao --sem-dados          # só com a cesta real de 8 alimentos
+python -m src.validacao --forca-bruta-ate 22 # a curva da força bruta mais longa
+```
+ 
+Gera em `resultados/`: `validacao.md` (o relatório), `gap_orcamento.svg`, `tempo_itens.svg`,
+`tempo_orcamento.svg` e `gap_orcamento.csv`. Os gráficos são SVG escritos à mão, sem
+biblioteca — a mesma ideia do trabalho de Dividir e Conquistar.
+ 
+O relatório responde quatro perguntas:
+ 
+1. **Quanto o guloso erra?** O gap contra a DP em todos os orçamentos, nos dados reais.
+2. **Ele tem garantia?** O contraexemplo extremo, e a garantia de metade do corrigido
+   conferida em instâncias sorteadas.
+3. **Quanto custa cada um?** Tempo conforme o número de alimentos (a força bruta é O(2ⁿ),
+   a DP O(n·W), o guloso O(n log n)) e conforme o orçamento *W*. A DP cresce com a
+   **capacidade**, não só com o número de itens. A força bruta é conferida contra a DP
+   onde as duas rodam: sempre o mesmo valor.
+4. **Quanto o casamento acerta?** A tabela por corte.
+ 
+O gap vem de dados reais; as medidas de tempo e a checagem da garantia usam instâncias
+**sorteadas**, e o relatório diz isso em cada seção.
+ 
+## Interface
+ 
+```bash
+streamlit run app.py
+```
+ 
+Três abas. **A cesta**: escolhe a etapa (AEE ou médio integral) ou outro orçamento, a
+porção, a regra do PNAE (sódio ou hortifrúti) e o algoritmo; mostra a cesta, a energia, o
+sódio e os gramas de hortifrúti. **Onde o guloso perde**: o gap em qualquer orçamento, a
+curva de 1 a 400 centavos e o contraexemplo extremo. **Casar os nomes**: dois nomes,
+a distância de edição e o alinhamento desenhado letra por letra, e os cinco candidatos
+mais parecidos na TACO para cada produto do gabarito. Sem a TACO e a POF em `data/raw/`
+o app roda com a cesta real de 8 alimentos e avisa na barra lateral.
+
 ## Estrutura
 
 ```
@@ -199,7 +336,7 @@ Requer **Python 3.10 ou mais novo**. Os comandos rodam da raiz do repositório.
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\Activate.ps1
+source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
@@ -208,11 +345,11 @@ pip install -r requirements.txt
 Os módulos rodam sozinhos pela linha de comando:
 
 ```bash
-python -m src.taco           # os 597 alimentos, por grupo
-python -m src.precos         # os produtos com preço estimado
-python -m src.mochila        # o contraexemplo em que o guloso perde
-python -m src.cesta          # a cesta ótima sob as regras do PNAE
-python -m src.alinhamento    # exemplos de alinhamento entre as duas bases
+python -m src.taco
+python -m src.precos
+python -m src.mochila
+python -m src.cesta
+python -m src.alinhamento
 ```
 
 ## Testes
