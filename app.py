@@ -27,11 +27,23 @@ def _decimal(valor: float, casas: int = 0) -> str:
 
 
 @st.cache_data(show_spinner="Lendo a TACO e a POF…")
-def carregar_dados():
+def _carregar_dados(assinatura_arquivos: tuple[tuple[str, int, int], ...]):
     try:
         return modulo_taco.carregar(), modulo_precos.calcular()
     except (FileNotFoundError, ImportError):
         return None, None
+
+
+def carregar_dados():
+    pasta = modulo_taco.PASTA
+    assinatura = ()
+    if pasta.exists():
+        assinatura = tuple(
+            (str(caminho), caminho.stat().st_size, caminho.stat().st_mtime_ns)
+            for caminho in sorted(pasta.iterdir())
+            if caminho.is_file()
+        )
+    return _carregar_dados(assinatura)
 
 
 def itens_para(gramas: float):
