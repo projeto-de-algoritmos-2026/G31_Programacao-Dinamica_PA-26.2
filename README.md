@@ -366,6 +366,14 @@ todo módulo de `src/` e confere todo `from src...` do projeto contra os módulo
 que existem de fato. Existe porque uma vez a suíte passou com o repositório
 quebrado.
 
+## Apresentação
+
+[![A cesta mais nutritiva que cabe no orçamento do PNAE](https://img.youtube.com/vi/rVy88-4Ep20/maxresdefault.jpg)](https://www.youtube.com/watch?v=rVy88-4Ep20)
+
+Cinco minutos. A Anna apresenta a pergunta, as duas bases de dados e a mochila;
+a Eduarda mostra a tabela da programação dinâmica, o casamento dos nomes entre
+as bases e a comparação com o guloso.
+
 ## Trabalho anterior do grupo
 
 O guarda de módulos e o formato da divisão por fronteira de arquivo vêm do nosso
