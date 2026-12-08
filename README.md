@@ -17,10 +17,6 @@ O PNAE repassa alguns centavos por aluno por dia letivo. O que cabe nesse prato?
 
 ▶️ **Assista no YouTube** → https://www.youtube.com/watch?v=rVy88-4Ep20
 
-Cinco minutos. A Anna apresenta a pergunta, as duas bases de dados e a mochila;
-a Eduarda mostra a tabela da programação dinâmica, o casamento dos nomes entre
-as bases e a comparação com o guloso.
-
 ## Sobre
 
 Dado o valor que o programa de alimentação escolar repassa por aluno por dia, e
