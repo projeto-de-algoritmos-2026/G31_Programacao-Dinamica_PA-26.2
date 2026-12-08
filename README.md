@@ -11,6 +11,16 @@ O PNAE repassa alguns centavos por aluno por dia letivo. O que cabe nesse prato?
 | 222006534 | Anna Clara Cardoso Evangelista Brandão |
 | 231026699 | Eduarda Domingos Rodrigues |
 
+## Vídeo de apresentação
+
+[![A cesta mais nutritiva que cabe no orçamento do PNAE](https://img.youtube.com/vi/rVy88-4Ep20/maxresdefault.jpg)](https://www.youtube.com/watch?v=rVy88-4Ep20)
+
+▶️ **Assista no YouTube** → https://www.youtube.com/watch?v=rVy88-4Ep20
+
+Cinco minutos. A Anna apresenta a pergunta, as duas bases de dados e a mochila;
+a Eduarda mostra a tabela da programação dinâmica, o casamento dos nomes entre
+as bases e a comparação com o guloso.
+
 ## Sobre
 
 Dado o valor que o programa de alimentação escolar repassa por aluno por dia, e
@@ -365,14 +375,6 @@ Um deles, `tests/test_modulos.py`, vem do nosso trabalho anterior: ele importa
 todo módulo de `src/` e confere todo `from src...` do projeto contra os módulos
 que existem de fato. Existe porque uma vez a suíte passou com o repositório
 quebrado.
-
-## Apresentação
-
-[![A cesta mais nutritiva que cabe no orçamento do PNAE](https://img.youtube.com/vi/rVy88-4Ep20/maxresdefault.jpg)](https://www.youtube.com/watch?v=rVy88-4Ep20)
-
-Cinco minutos. A Anna apresenta a pergunta, as duas bases de dados e a mochila;
-a Eduarda mostra a tabela da programação dinâmica, o casamento dos nomes entre
-as bases e a comparação com o guloso.
 
 ## Trabalho anterior do grupo
 
